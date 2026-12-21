@@ -47,6 +47,7 @@ namespace XrealDesktop.PcViewer
         NotifyIcon m_Tray;
         SettingsForm m_SettingsForm;
         InputHook m_Input;
+        ChatKeys m_ChatKeys;   // typing to Bubble while he listens
         Thread m_RenderThread;
         volatile bool m_Running = true;
         public bool RestartRequested, GlassesUnplugged;
@@ -163,6 +164,7 @@ namespace XrealDesktop.PcViewer
             RegisterHotKey(Handle, (int)Hk.Talk, mods, 0x42);       // B: talk to Bubble
 
             m_Input = new InputHook(Handle);
+            m_ChatKeys = new ChatKeys(() => m_Crew);
             SetArMouse(true);
 
             Icon appIcon = null;
@@ -284,6 +286,7 @@ namespace XrealDesktop.PcViewer
             try { DisplayConfig.RestorePcDesktop(m_OriginalPrimary, Log.W, false); }   // Duplicate for the glasses comes in Cleanup, after they are back in 2D
             catch (Exception ex) { Log.W("Desktop restore failed: " + ex.Message); }
             if (m_Input != null) m_Input.Dispose();
+            if (m_ChatKeys != null) m_ChatKeys.Dispose();
             StopCrew();
             ClipCursorNone(IntPtr.Zero);
             if (m_SettingsForm != null && !m_SettingsForm.IsDisposed) m_SettingsForm.Close();

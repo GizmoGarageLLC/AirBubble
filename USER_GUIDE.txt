@@ -1,4 +1,4 @@
-AirBubble - version 1.7.4
+AirBubble - version 1.7.5
 =========================
 
 Floating PC screens and an AI buddy named Bubble, for XREAL Air glasses plugged straight into a Windows PC.
@@ -48,6 +48,9 @@ YOUR SCREENS IN AR
   - BUBBLE: a little 16-bit bubble with a big toothy grin floats around near your screens and watches your cursor.
     He's an AI buddy (Claude for his brain, ElevenLabs for his voice; add both API keys in Settings > Bubble AI):
     * Say "Bubble" (or press Ctrl+Alt+B), then talk - or say it in one go: "Bubble, what's on my calendar site?"
+    * Or type instead: while he's listening, just start typing. Your keys go to his card (not to the app you're in)
+      and he waits as long as you need; Enter sends it, Esc cancels, Ctrl+V pastes. Works when he's waiting for
+      your answer too. Ctrl+Alt shortcuts still work while you type; after 2 minutes without a key he gives up.
     * He answers out loud with a speech card next to him; say "stop" to cut him short. When he asks you something
       the mic stays open for ~10 s ("(listening…)" on his card) so you can just answer without his name; otherwise
       he stays quiet until you call him again. His voice shows his mood (laughs, sighs, gasps...).

@@ -15,7 +15,7 @@ namespace XrealDesktop.PcViewer
         Crew m_Crew;
         readonly Dictionary<CrewAgent, Bubble> m_HelperSprites = new Dictionary<CrewAgent, Bubble>();   // render thread
         volatile Bubble m_HoverBubble;
-        bool m_CrewSummoned, m_YesNoKeys;
+        bool m_CrewSummoned, m_YesNoKeys, m_TypeWindow;
         readonly Random m_Rnd = new Random();
 
         sealed class CardTex { public uint Tex; public int W, H; public long Used; }
@@ -48,6 +48,10 @@ namespace XrealDesktop.PcViewer
             bool want = m_Settings.ShowBubble && m_Settings.BubbleAi;
             if (want && m_Crew == null && (m_SelfTestSeconds <= 0 || Program.AiTest)) StartCrewIfWanted();
             else if (!want && m_Crew != null) StopCrew();
+            // a bubble just started listening: make sure the typing hook is still there
+            bool typeWindow = m_Crew != null && m_Crew.CanStartTyping;
+            if (typeWindow && !m_TypeWindow && m_ChatKeys != null) m_ChatKeys.Reinstall();
+            m_TypeWindow = typeWindow;
             // while Bubble waits for a yes/no: Ctrl+Alt+Y = yes, Ctrl+Alt+N = no (N is "new screen" otherwise)
             bool q = m_Crew != null && m_Crew.PendingQuestion != null;
             if (q == m_YesNoKeys) return;
@@ -192,7 +196,8 @@ namespace XrealDesktop.PcViewer
                 Color tint = s_TintColor[Math.Max(0, Math.Min(s_TintColor.Length - 1, a.Tint))];
                 if (a.Listening) Ring(b, tint, now);
                 string text = null;
-                if (a == crew.Main && crew.PendingQuestion != null) text = crew.PendingQuestion + "\n(say yes or no, or Ctrl+Alt+Y / N)";
+                if (crew.TypingFor == a) text = "> " + Wrap(crew.TypedText ?? "") + "|\n(Enter to send, Esc to cancel)";   // typing to him
+                else if (a == crew.Main && crew.PendingQuestion != null) text = crew.PendingQuestion + "\n(say yes or no, or Ctrl+Alt+Y / N)";
                 else if (a.Listening && a.Card != null && a.Card != "Listening…") text = a.Card + "\n(listening…)";   // waiting for an answer
                 else if (a.Listening) text = "Listening…";
                 else if (a.Doing != null && now < a.DoingUntilMs && !a.Speaking) text = a.Doing + "…";   // acting on his own: say what
@@ -206,6 +211,9 @@ namespace XrealDesktop.PcViewer
             if (m_Cards.Count > 24)
                 foreach (var k in m_Cards.Where(x => now - x.Value.Used > 10000).Select(x => x.Key).ToList()) { uint t = m_Cards[k].Tex; Gl.DeleteTextures(1, ref t); m_Cards.Remove(k); }
         }
+
+        /// <summary>A long typed message shows only its end (the card stays a sensible size).</summary>
+        static string Wrap(string s) { return s.Length > 180 ? "…" + s.Substring(s.Length - 180) : s; }
 
         void Ring(Bubble b, Color c, long now)
         {

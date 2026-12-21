@@ -1,6 +1,6 @@
 # AirBubble
 
-**Floating PC screens and an AI buddy named Bubble, for XREAL Air glasses.** v1.7.4
+**Floating PC screens and an AI buddy named Bubble, for XREAL Air glasses.** v1.7.5
 
 Plug your XREAL Air straight into a Windows PC and your desktop turns into a room full of screens. Four (or up
 to eight) full Windows displays float around you, stay put when you turn your head, and work like windows: move them,
@@ -33,7 +33,8 @@ No phone, no Beam, no Unity, no XREAL SDK. Just the glasses, a USB-C cable and y
 
 ![Bubble floating next to a screen](docs/images/bubble.png)
 
-Say **"Bubble"** (or press `Ctrl+Alt+B`) and talk. He answers out loud, shows a speech card, and his voice
+Say **"Bubble"** (or press `Ctrl+Alt+B`) and talk, or just start typing: the keyboard goes to his card and he
+waits until you press `Enter` (`Esc` cancels). He answers out loud, shows a speech card, and his voice
 carries his mood: laughs, sighs, gasps. His voice comes from where he floats, so it stays put when you turn
 your head.
 

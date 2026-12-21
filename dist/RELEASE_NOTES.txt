@@ -1,8 +1,8 @@
-AirBubble - version 1.7.4
+AirBubble - version 1.7.5
 =========================
 
-File:      AirBubbleSetup.exe (730,632 bytes)
-SHA-256:   44AEE7EC1A4F9853F09221B201FBBD42ACC118535884E8E4D72367A7C65F6E35
+File:      AirBubbleSetup.exe (735,752 bytes)
+SHA-256:   79836DD3E3A768B07E2A805264EEA1679DB5B57E92247727A66A171CA32FD0DF
 Signed by: CN=PC Viewer for XREAL glasses (independent build), O=Self-signed
            (self-signed code-signing certificate, thumbprint 9B59D20322D5C17AF5297F692E4B1EB5D6BAFAEF, valid until 2031-11-11)
 
@@ -22,6 +22,14 @@ ABOUT THE SIGNATURE (please read)
   certificate (or free open-source signing such as SignPath Foundation) removes that everywhere.
   On PCs you own you can make Windows trust it: run Trust-Publisher.cmd once (admin). Undo: Trust-Publisher.cmd remove
   Microsoft Defender scan of the installer, the app and the driver: no threats found.
+
+WHAT'S NEW IN 1.7.5
+  - Type to Bubble: say "Bubble" (or press Ctrl+Alt+B) and, instead of talking, just start typing. The keyboard
+    goes to his card (the app you're in doesn't get the keys) and he waits until you're done: Enter sends,
+    Esc cancels, Backspace / Ctrl+Backspace edit, Ctrl+V pastes. Works for the helpers and when he's waiting for
+    your answer. While you type he ignores the mic; Ctrl+Alt shortcuts still work; 2 idle minutes cancel it.
+  Tested on the build PC: build, 1.7.4 -> 1.7.5 silent update; the viewer came back up listening for "Bubble".
+  Not yet tested: typing a message to Bubble in the glasses.
 
 WHAT'S NEW IN 1.7.4
   - Pull / Push on every screen's title bar, for trackpads: each click moves the screen 10% of the normal distance,

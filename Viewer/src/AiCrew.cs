@@ -185,6 +185,8 @@ namespace XrealDesktop.PcViewer
                 return;
             }
 
+            if (TypingFor != null) return;                              // you're typing to a bubble: it waits for Enter
+
             string rest; var who = Addressed(p.Text, out rest);
             bool listening = m_ListenFor != null && NowMs < m_ListenUntilMs;
             if (who == null && !listening) return;                     // not for us
@@ -231,17 +233,115 @@ namespace XrealDesktop.PcViewer
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 // the window can be extended while the user is talking
-                while (m_ListenFor == who && NowMs < m_ListenUntilMs) Thread.Sleep(200);
+                while (m_ListenFor == who && (NowMs < m_ListenUntilMs || TypingFor == who))
+                {
+                    Thread.Sleep(200);
+                    if (TypingFor == who && NowMs - m_TypedAtMs > TypingIdleMs) CancelTyping("I'll stop waiting for that message. Say my name to try again!");
+                }
                 if (m_ListenFor == who) { who.Listening = false; m_ListenFor = null; }
             });
+        }
+
+        // ============================================================================================
+        // typing (ChatKeys feeds these from the UI thread; the listening watcher may cancel)
+        // ============================================================================================
+        public volatile CrewAgent TypingFor;     // whose card the keyboard is writing into
+        public volatile string TypedText;        // for the renderer
+        readonly StringBuilder m_Typed = new StringBuilder();
+        readonly object m_TypeLock = new object();
+        long m_TypedAtMs;
+        const int TypingIdleMs = 120000;         // two minutes with no key: give the keyboard back
+        const int TypingMaxChars = 4000;
+
+        /// <summary>A bubble is listening, so the next ordinary key starts a typed message to it.</summary>
+        public bool CanStartTyping
+        {
+            get { var w = m_ListenFor; return w != null && !w.Gone && NowMs < m_ListenUntilMs && TypingFor == null && PendingQuestion == null; }
+        }
+
+        public bool StartTyping(string first)
+        {
+            lock (m_TypeLock)
+            {
+                var w = m_ListenFor;
+                if (w == null || w.Gone || TypingFor != null || NowMs >= m_ListenUntilMs) return false;
+                m_Typed.Clear().Append(first); m_TypedAtMs = NowMs;
+                TypedText = m_Typed.ToString();
+                TypingFor = w;
+                w.Listening = true; w.CardUntilMs = long.MaxValue;
+                Log.W("Typing to " + w.Name);
+                return true;
+            }
+        }
+
+        public void TypeMore(string s)
+        {
+            lock (m_TypeLock)
+            {
+                if (TypingFor == null || string.IsNullOrEmpty(s)) return;
+                m_Typed.Append(s);
+                if (m_Typed.Length > TypingMaxChars) m_Typed.Length = TypingMaxChars;
+                m_TypedAtMs = NowMs; TypedText = m_Typed.ToString();
+            }
+        }
+
+        public void TypeBackspace(bool word)
+        {
+            lock (m_TypeLock)
+            {
+                if (TypingFor == null) return;
+                int n = m_Typed.Length;
+                if (word)
+                {
+                    while (n > 0 && char.IsWhiteSpace(m_Typed[n - 1])) n--;
+                    while (n > 0 && !char.IsWhiteSpace(m_Typed[n - 1])) n--;
+                }
+                else if (n > 0) n -= (n > 1 && char.IsLowSurrogate(m_Typed[n - 1]) && char.IsHighSurrogate(m_Typed[n - 2])) ? 2 : 1;
+                m_Typed.Length = n;
+                m_TypedAtMs = NowMs; TypedText = m_Typed.ToString();
+            }
+        }
+
+        /// <summary>Esc (or two idle minutes): drop the message and give the keyboard back.</summary>
+        public void CancelTyping(string card)
+        {
+            CrewAgent who;
+            lock (m_TypeLock)
+            {
+                who = TypingFor; if (who == null) return;
+                TypingFor = null; TypedText = null; m_Typed.Clear();
+            }
+            if (m_ListenFor == who) m_ListenFor = null;
+            who.Listening = false;
+            if (card != null) { who.Card = card; who.CardUntilMs = NowMs + 2500; }
+            Log.W("Typing to " + who.Name + " cancelled");
+        }
+
+        /// <summary>Enter: the typed message goes to the bubble just like a spoken one.</summary>
+        public void SubmitTyping()
+        {
+            CrewAgent who; string text;
+            lock (m_TypeLock)
+            {
+                who = TypingFor; if (who == null) return;
+                text = m_Typed.ToString().Trim();
+                TypingFor = null; TypedText = null; m_Typed.Clear();
+            }
+            m_ListenFor = null; foreach (var a in Snapshot()) a.Listening = false;
+            if (text.Length == 0) { StartListening(who, 8000); return; }   // empty: still listening
+            if (who.Gone) return;
+            Log.W("Typed for " + who.Name + ": " + text);
+            who.Thinking = true; who.Card = "…"; who.CardUntilMs = long.MaxValue;
+            who.Inbox.Add(text);
         }
 
         /// <summary>Ctrl+Alt+B: talk to Bubble (stops him if he's speaking).</summary>
         public void PushToTalk()
         {
             if (MainPopped) { Toast("Bubble is popped: say \"Bubble\" to bring him back"); return; }
-            if (!Ears.Ok) { Toast("Bubble can't hear you: " + Ears.Error); return; }
+            if (TypingFor != null) return;                               // already typing to him
             Speaker.Hush();
+            if (!Ears.Ok) { StartListening(Main, 10000); Toast("Bubble can't hear you (" + Ears.Error + "), but you can type to him"); return; }
             StartListening(Main, 10000);
         }
 
@@ -258,6 +358,7 @@ namespace XrealDesktop.PcViewer
         /// <summary>The renderer popped a bubble.</summary>
         public void Popped(CrewAgent a)
         {
+            if (TypingFor == a) CancelTyping(null);
             if (a == Main)
             {
                 bool mid = Main.Speaking || Main.Thinking;
